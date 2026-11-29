@@ -1,10 +1,15 @@
 on:
   push:
     branches: [main]
+
 jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Check out code
@@ -14,8 +19,18 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.1"
-      - name: run binary
+
+      - name: Build app
         run: ./scripts/buildprod.sh
 
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/169132130422/locations/global/workloadIdentityPools/github/providers/my-repo
+          service_account: cloud-run-deployer@gen-lang-client-0689098009.iam.gserviceaccount.com
 
-    
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push image
+        run: gcloud builds submit --tag us-central1-docker.pkg.dev/gen-lang-client-0689098009/notely-ar-repo/notely:latest .
